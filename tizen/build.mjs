@@ -3,8 +3,9 @@
 //   node build.mjs https://coldtv.example/    for that update address
 //   node build.mjs --serve                    updates come from this computer, for testing
 //
-// dist/web goes to the update address, dist/wgt is packaged and installed once.
+// dist/web goes to the update address. dist/ColdTV.wgt is installed once, see the README; dist/wgt is what's in it.
 import { build } from "esbuild";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, createReadStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -60,6 +61,8 @@ writeFileSync(join(dist, "wgt/shell.js"), shell.outputFiles[0].text);
 for (const name of ["index.html", "config.xml", "icon.png"]) {
   copyFileSync(join(root, "src/shell", name), join(dist, "wgt", name));
 }
+// For others to install, with a certificate of their own. The one from `tizen package` contains the signer's details.
+execFileSync("zip", ["-q", "-X", "-r", join(dist, "ColdTV.wgt"), "."], { cwd: join(dist, "wgt") });
 console.log(`Built ${version} (${Math.round(script.length / 1024)} kB), updates from ${updateURL}`);
 
 if (serves) {

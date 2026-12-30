@@ -1,11 +1,68 @@
 # ColdTV
 
-A Twitch client for Apple TV in SwiftUI, for private use: followed and popular live channels, categories, a language
+A Twitch client for Apple TV and Samsung TVs, for private use: followed and popular live channels, categories, a language
 filter, search, channel pages with past broadcasts, chat with 7TV/BetterTTV/FrankerFaceZ emotes, and no ads.
 
-A version for Samsung TVs is in [`tizen/`](tizen/README.md). [`Spec/`](Spec/README.md) keeps both the same.
+The Apple TV app is in SwiftUI. The one for Samsung TVs, a web app, is in [`tizen/`](tizen/README.md), and
+[`Spec/`](Spec/README.md) keeps both the same.
 
 ## Install
+
+### Samsung TV
+
+[Anleitung auf Deutsch](tizen/INSTALL.de.md)
+
+ColdTV isn't in Samsung's store, so it's installed once from a computer. After that it updates itself.
+
+**You need**
+
+- a Samsung TV from 2018 or newer
+- a computer (Windows, Mac or Linux) in the same network as the TV
+- a Samsung account
+- the file [`ColdTV.wgt`](https://github.com/c0ldplasma/coldtv/releases/latest/download/ColdTV.wgt)
+
+It takes about 15 minutes.
+
+#### 1. Find your computer's IP address
+
+The TV asks for it in the next step. It looks like `192.168.178.20`.
+
+- **Windows:** Settings → Network & internet → your network's properties → IPv4 address
+- **Mac:** System Settings → Wi-Fi → Details… next to your network → IP address
+
+#### 2. Turn on the TV's developer mode
+
+1. Press **Home** and open **Apps**.
+2. Type **1 2 3 4 5**. Without number keys on the remote, press its **123** button first. If nothing happens, scroll down to
+   **App Settings** in Apps and type it there.
+3. In the window that opens, turn **Developer mode** on, enter your computer's IP address as **Host PC IP**, and press **OK**.
+4. **Unplug the TV for 30 seconds.** Turning it off with the remote isn't enough.
+
+#### 3. Install ColdTV
+
+1. Get **Apps2Samsung** from its [download page](https://github.com/Apps2Samsung/Apps2Samsung/releases/latest) and open it:
+   on Windows the `win-x64.msi`, on a Mac the `macos-arm64.dmg` (Apple chip) or `macos-x64.dmg` (Intel). It's a free, open
+   source program by other developers.
+2. It should find your TV. If not, choose **Add TV by IP…** in its **⋯** menu.
+3. Choose **Install a file…** and then `ColdTV.wgt`.
+4. Sign in to your Samsung account when it asks. Samsung then creates a certificate for your TV, which every app installed
+   this way needs.
+
+#### 4. Log in
+
+Open ColdTV on the TV, scan the code with your phone and confirm it on Twitch.
+
+#### If something doesn't work
+
+| Problem | What helps |
+| --- | --- |
+| The TV isn't found, or refuses the connection | Check that both are in the same network and the IP address on the TV is still your computer's. Unplug the TV for two minutes. |
+| The IP address on the TV is wrong | Type 1 2 3 4 5 in Apps again, change it, and unplug the TV. |
+| Windows blocks Apps2Samsung without a way to open it | That's Smart App Control. Don't turn it off for this: use another computer. |
+| "Author certificate not match" | Remove ColdTV from the TV and install it again. You then have to log in again. |
+| The Samsung sign-in says "Access denied" | Open the sign-in link in another browser than Firefox. |
+
+### Apple TV
 
 1. On the Apple TV: Settings → Remotes and Devices → Remote App and Devices. In Xcode: Window → Devices and Simulators,
    select the Apple TV and enter the code it shows.
