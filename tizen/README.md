@@ -35,15 +35,17 @@ Whoever controls the address controls the app on every TV, so protect that accou
 
 ### Installing on a TV
 
-Needs Samsung's Tizen Studio command line tools with `cert-add-on`, and a Samsung certificate profile called `ColdTV` that
+The easy way is in the [main README](../README.md#samsung-tv), with `dist/ColdTV.wgt` and a certificate of one's own. The
+file is also on the [releases page](https://github.com/c0ldplasma/coldtv/releases). With Samsung's own tools it needs Samsung's Tizen Studio command line tools with `cert-add-on`, and a Samsung certificate profile called `ColdTV` that
 lists the TV's device ID (DUID). Its files are in `~/SamsungCertificate/ColdTV`: keep a backup, updates of the installed
 part have to be signed with the same author certificate.
 
 1. On the TV: Apps, type `12345`, turn on developer mode, enter this computer's IP address, and restart the TV.
 2. `sdb connect <TV's IP address>`
 3. `tizen install-permit -s <TV's IP address>:26101`, once per TV. 2018 TVs fail with `118012` without it.
-4. `tizen package -t wgt -s ColdTV -o dist -- dist/wgt`
-5. `tizen install -n ColdTV.wgt -s <TV's IP address>:26101 -- dist`
+4. `mkdir -p dist/signed`, then `tizen package -t wgt -s ColdTV -o dist/signed -- dist/wgt`. Don't publish that one: it
+   contains the name and email address of the certificate.
+5. `tizen install -n ColdTV.wgt -s <TV's IP address>:26101 -- dist/signed`
 
 ## Relay
 

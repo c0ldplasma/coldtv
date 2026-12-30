@@ -37,7 +37,8 @@ jobs:
 
   apple:
     name: Apple TV
-    runs-on: macos-latest
+    # macos-latest still has Xcode 26, which can't build the app.
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v7
 
