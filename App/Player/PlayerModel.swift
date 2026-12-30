@@ -71,7 +71,8 @@ final class PlayerModel {
     }
 
     private func play() async throws {
-        let source = LiveStreamSource(login: login, quality: quality, isLowLatency: isLowLatency) { [weak self] status in
+        let sessions = await streamSessions.sessions(login)
+        let source = LiveStreamSource(sessions: sessions, quality: quality, isLowLatency: isLowLatency) { [weak self] status in
             Task { @MainActor in self?.status = status }
         }
         qualities = try await source.qualities()
@@ -85,6 +86,15 @@ final class PlayerModel {
         player.replaceCurrentItem(with: item)
         isPaused = false
         player.play()
+
+        // Tells the store that the channel is still being watched.
+        let keepsSessions = Task { [login] in
+            while !Task.isCancelled {
+                _ = await streamSessions.sessions(login)
+                try await Task.sleep(for: .seconds(60))
+            }
+        }
+        defer { keepsSessions.cancel() }
 
         var lastTime = CMTime.invalid
         var lastProgress = Date.now

@@ -1,7 +1,10 @@
 import { transport } from "../core/http.ts";
 import { LoginExpired, TwitchAPI } from "../core/twitchAPI.ts";
-import type { LoginToken } from "../core/twitchAuth.ts";
+import { TwitchAuth, type LoginToken } from "../core/twitchAuth.ts";
 import { storage } from "./storage.ts";
+
+/** Not "login": that was one of ColdChat's, which Twitch refuses for video. */
+const key = "twitchLogin";
 
 /** The logged-in Twitch account. */
 export const account = {
@@ -11,7 +14,8 @@ export const account = {
 
   /** Uses the login from last time, if there is one. */
   restore(): void {
-    const token = storage.json<LoginToken>("login");
+    storage.set("login", null);
+    const token = storage.json<LoginToken>(key);
     if (token) account.use(token);
   },
 
@@ -22,7 +26,9 @@ export const account = {
   },
 
   logOut(): void {
-    storage.set("login", null);
+    storage.set(key, null);
+    // It never expires by itself. Without a connection it stays valid, but is gone from this TV.
+    if (account.api) new TwitchAuth(transport).revoke(account.api.token).catch(() => {});
     account.api = null;
     account.onChange();
   },
@@ -36,7 +42,7 @@ export const account = {
 };
 
 function save(token: LoginToken): void {
-  storage.set("login", JSON.stringify(token));
+  storage.set(key, JSON.stringify(token));
 }
 
 /** Loads something for a screen, and logs out when the login has expired. */

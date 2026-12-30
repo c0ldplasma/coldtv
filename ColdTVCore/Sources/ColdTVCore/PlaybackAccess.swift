@@ -11,8 +11,8 @@ struct PlaybackAccess: Sendable {
     let deviceID = String((0..<32).map { _ in "abcdefghijklmnopqrstuvwxyz0123456789".randomElement()! })
 
     /// The address of the master playlist.
-    func masterURL(_ content: Content, playerType: String) async throws -> URL {
-        let (signature, token) = try await token(content, playerType: playerType)
+    func masterURL(_ content: Content, playerType: String, accessToken: String? = nil) async throws -> URL {
+        let (signature, token) = try await token(content, playerType: playerType, accessToken: accessToken)
         var query = [
             ("allow_source", "true"), ("playlist_include_framerate", "true"),
             // Only H.264: every source has it, so the player never has to change codecs around an ad.
@@ -41,7 +41,21 @@ struct PlaybackAccess: Sendable {
         }
     }
 
-    private func token(_ content: Content, playerType: String) async throws -> (signature: String, token: String) {
+    private func token(
+        _ content: Content, playerType: String, accessToken: String?
+    ) async throws -> (signature: String, token: String) {
+        guard let accessToken else { return try await request(content, playerType: playerType) }
+        do {
+            return try await request(content, playerType: playerType, authorization: "OAuth \(accessToken)")
+        } catch let error as HTTPError where error.status == 401 {
+            // Without the login it still plays, if perhaps with ads.
+            return try await request(content, playerType: playerType)
+        }
+    }
+
+    private func request(
+        _ content: Content, playerType: String, authorization: String? = nil
+    ) async throws -> (signature: String, token: String) {
         struct Body: Encodable {
             struct Variables: Encodable {
                 let isLive: Bool, login: String, isVod: Bool, vodID: String, playerType: String, platform: String
@@ -76,6 +90,7 @@ struct PlaybackAccess: Sendable {
         request.setValue("kimne78kx3ncx6brgo4mv6wki5h1ko", forHTTPHeaderField: "Client-ID")
         request.setValue(deviceID, forHTTPHeaderField: "X-Device-Id")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(authorization, forHTTPHeaderField: "Authorization")
         request.httpBody = try JSONEncoder().encode(Body(variables: variables))
         let answer = try JSONDecoder().decode(Answer.self, from: await HTTP.checked(request, transport))
         guard let token = answer.data?.streamPlaybackAccessToken ?? answer.data?.videoPlaybackAccessToken else {

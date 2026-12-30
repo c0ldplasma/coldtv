@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import os
 
 @testable import ColdTVCore
 
@@ -109,10 +110,14 @@ private final class FakeTwitch: @unchecked Sendable {
     private var _tokens = 0
     private var _now = start
     private var _statuses: [String] = []
+    private var _withLogin: [String] = []
 
     var tokens: Int { lock.withLock { _tokens } }
     var now: Date { lock.withLock { _now } }
     var statuses: [String] { lock.withLock { _statuses } }
+
+    /// The types that were asked for with a login.
+    var withLogin: [String] { lock.withLock { _withLogin } }
 
     func begin(_ step: SourceInput.Step) {
         lock.withLock {
@@ -121,6 +126,8 @@ private final class FakeTwitch: @unchecked Sendable {
             if step.expire == true { expired = Set((0...sessions).map(String.init)) }
         }
     }
+
+    func wait(minutes: Double) { lock.withLock { _now += minutes * 60 } }
 
     func report(_ status: PlaybackStatus) {
         let text =
@@ -140,6 +147,10 @@ private final class FakeTwitch: @unchecked Sendable {
                     let json = try! JSONSerialization.jsonObject(with: request.httpBody!) as! [String: Any]
                     let player = (json["variables"] as! [String: Any])["playerType"] as! String
                     _tokens += 1
+                    if let authorization = request.value(forHTTPHeaderField: "Authorization") {
+                        _withLogin.append(player)
+                        if authorization != "OAuth good" { return (Data("{}".utf8), 401) }
+                    }
                     let answer = #"{"data":{"streamPlaybackAccessToken":{"signature":"s","value":"\#(player)"}}}"#
                     return (Data(answer.utf8), 200)
                 }
@@ -174,7 +185,8 @@ struct LiveStreamSourceTests {
     private func liveSource(_ c: FixtureCase<SourceInput, SourceExpect>) async throws {
         let twitch = FakeTwitch()
         let source = LiveStreamSource(
-            login: "x", quality: nil, isLowLatency: c.input.lowLatency, transport: twitch.transport,
+            sessions: StreamSessions(login: "x", transport: twitch.transport), quality: nil,
+            isLowLatency: c.input.lowLatency,
             now: { twitch.now }, onStatus: { twitch.report($0) })
         for (step, expected) in zip(c.input.steps, c.expect.steps) {
             twitch.begin(step)
@@ -184,5 +196,48 @@ struct LiveStreamSourceTests {
         }
         #expect(c.input.steps.count == c.expect.steps.count)
         #expect(twitch.statuses == c.expect.statuses)
+    }
+
+    @Test func keepsSessionsBetweenStreams() async throws {
+        let twitch = FakeTwitch()
+        let store = StreamSessionStore(accessToken: { nil }, transport: twitch.transport, now: { twitch.now })
+        _ = try await store.sessions("x").variants("popout")
+        #expect(twitch.tokens == 1)
+        twitch.wait(minutes: 9)
+        _ = try await store.sessions("x").variants("popout")
+        #expect(twitch.tokens == 1)
+        _ = try await store.sessions("y").variants("popout")
+        #expect(twitch.tokens == 2)
+        twitch.wait(minutes: 10)
+        _ = try await store.sessions("x").variants("popout")
+        #expect(twitch.tokens == 3)
+    }
+
+    @Test func usesTheLoginOnlyFor360p() async throws {
+        let twitch = FakeTwitch()
+        let sessions = StreamSessions(login: "x", accessToken: "good", transport: twitch.transport)
+        for player in [LiveStreamSource.mainPlayer] + LiveStreamSource.backupPlayers {
+            _ = try await sessions.variants(player)
+        }
+        #expect(twitch.withLogin == ["autoplay"])
+    }
+
+    @Test func goesOnWithoutARefusedLogin() async throws {
+        let twitch = FakeTwitch()
+        let sessions = StreamSessions(login: "x", accessToken: "bad", transport: twitch.transport)
+        #expect(try await sessions.variants("autoplay").count == 1)
+        #expect(twitch.tokens == 2)
+    }
+
+    @Test func opensNewSessionsAfterALogin() async {
+        let twitch = FakeTwitch()
+        let isLoggedIn = OSAllocatedUnfairLock(initialState: false)
+        let store = StreamSessionStore(
+            accessToken: { isLoggedIn.withLock { $0 } ? "good" : nil }, transport: twitch.transport)
+        let before = await store.sessions("x")
+        isLoggedIn.withLock { $0 = true }
+        let after = await store.sessions("x")
+        #expect(after !== before)
+        #expect(await store.sessions("x") === after)
     }
 }

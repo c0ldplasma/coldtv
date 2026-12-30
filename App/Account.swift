@@ -7,6 +7,7 @@ import Security
 final class Account {
     private(set) var api: TwitchAPI?
     private(set) var login = ""
+    private var token: LoginToken?
 
     init() {
         if let token = Keychain.load() { use(token) }
@@ -19,18 +20,28 @@ final class Account {
 
     func logOut() {
         Keychain.delete()
+        if let token {
+            // It never expires by itself. Without a connection it stays valid, but is gone from this TV.
+            Task { try? await TwitchAuth().revoke(token) }
+        }
+        token = nil
         api = nil
     }
 
     private func use(_ token: LoginToken) {
+        self.token = token
         login = token.login
         api = TwitchAPI(token: token) { Keychain.save($0) }
     }
 }
 
+/// Kept for all channels, because a new session often starts with an ad.
+nonisolated let streamSessions = StreamSessionStore { Keychain.load()?.accessToken }
+
 nonisolated private enum Keychain {
+    /// Not "twitch": that was a login of ColdChat's, which Twitch refuses for video.
     private static var query: [CFString: Any] {
-        [kSecClass: kSecClassGenericPassword, kSecAttrService: "com.plasmari.coldtv", kSecAttrAccount: "twitch"]
+        [kSecClass: kSecClassGenericPassword, kSecAttrService: "com.plasmari.coldtv", kSecAttrAccount: "twitch-tv"]
     }
 
     static func load() -> LoginToken? {

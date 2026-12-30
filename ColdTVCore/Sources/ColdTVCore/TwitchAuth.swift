@@ -20,8 +20,12 @@ public struct CodeExpired: Error {}
 
 /// Twitch's device code login: the TV shows a code, the user confirms it on a phone or computer.
 public struct TwitchAuth: Sendable {
-    /// ColdChat's Twitch app. A public client: the id is no secret, and refreshing needs none either.
-    public static let clientID = "y05nqtxmuntv88n98uhfz4sfpr0u17"
+    /// Twitch's own TV app: for video, Twitch only accepts logins of its own apps. They don't expire, and can't be
+    /// renewed.
+    ///
+    /// Should Twitch stop this, ColdChat's id still works for everything but the 360p streams without ads, and renews
+    /// itself: y05nqtxmuntv88n98uhfz4sfpr0u17. Everyone has to log in again after a change.
+    public static let clientID = "ue6666qo983tsx6so1t0vnawi233wa"
     static let scopes = "user:read:follows user:write:chat"
 
     let transport: Transport
@@ -32,13 +36,15 @@ public struct TwitchAuth: Sendable {
 
     public func requestCode() async throws -> DeviceCode {
         struct Body: Decodable {
-            let device_code: String, user_code: String, verification_uri: URL, expires_in: Int, interval: Int
+            let device_code: String, user_code: String, expires_in: Int, interval: Int
         }
         let request = HTTP.form(
             "https://id.twitch.tv/oauth2/device", ["client_id": Self.clientID, "scopes": Self.scopes])
         let body = try JSONDecoder().decode(Body.self, from: await HTTP.checked(request, transport))
         return DeviceCode(
-            deviceCode: body.device_code, userCode: body.user_code, verificationURL: body.verification_uri,
+            deviceCode: body.device_code, userCode: body.user_code,
+            // For the TV app, Twitch leaves the code out of its own address, and it would have to be typed after scanning.
+            verificationURL: HTTP.url("https://www.twitch.tv/activate", [("device-code", body.user_code)]),
             expiresIn: body.expires_in, interval: body.interval)
     }
 
@@ -71,6 +77,13 @@ public struct TwitchAuth: Sendable {
         try await self.token([
             "client_id": Self.clientID, "grant_type": "refresh_token", "refresh_token": token.refreshToken,
         ], knownUser: token)
+    }
+
+    /// Makes the login useless, for when it's no longer needed.
+    public func revoke(_ token: LoginToken) async throws {
+        let request = HTTP.form(
+            "https://id.twitch.tv/oauth2/revoke", ["client_id": Self.clientID, "token": token.accessToken])
+        _ = try await HTTP.checked(request, transport)
     }
 
     private func token(_ fields: [String: String], knownUser: LoginToken? = nil) async throws -> LoginToken {

@@ -31,21 +31,23 @@ struct WaitingForAd: Error {}
 /// ads into a viewing session, and sessions of other player types often have none at the same moment.
 public actor LiveStreamSource {
     static let mainPlayer = "popout"
-    /// In order of preference: all but the last have every quality, that one goes up to 360p. "embed" often has ads.
-    static let backupPlayers = ["popout-backup", "site", "embed", "autoplay"]
-    /// How long a backup that showed an ad itself is left alone.
+    /// In order of preference: all but the last have every quality, that one goes up to 360p, but
+    /// never has ads when the viewer is logged in.
+    static let backupPlayers = ["site", "popout-backup", "embed", "autoplay"]
+    /// How long a backup that failed is left alone.
     static let backupPause: TimeInterval = 10
+    /// How long a backup may show ads before a new session is tried: longer than the ad every session may start with.
+    static let backupPatience: TimeInterval = 20
 
-    public nonisolated let login: String
+    public nonisolated var login: String { sessions.login }
+    private let sessions: StreamSessions
     private let quality: String?
     private let isLowLatency: Bool
-    private let transport: Transport
-    private let access: PlaybackAccess
     private let now: @Sendable () -> Date
     private let onStatus: @Sendable (PlaybackStatus) -> Void
 
-    private var masters: [String: [StreamVariant]] = [:]
     private var pausedUntil: [String: Date] = [:]
+    private var adSince: [String: Date] = [:]
     private var stitcher = PlaylistStitcher()
     private var status: PlaybackStatus?
 
@@ -53,22 +55,20 @@ public actor LiveStreamSource {
     ///   - quality: the name of a variant, or nil for the best one.
     ///   - isLowLatency: whether to play segments while they are still being recorded.
     public init(
-        login: String, quality: String?, isLowLatency: Bool = false, transport: @escaping Transport = HTTP.transport,
+        sessions: StreamSessions, quality: String?, isLowLatency: Bool = false,
         now: @escaping @Sendable () -> Date = { .now },
         onStatus: @escaping @Sendable (PlaybackStatus) -> Void
     ) {
-        self.login = login
+        self.sessions = sessions
         self.quality = quality
         self.isLowLatency = isLowLatency
-        self.transport = transport
-        self.access = PlaybackAccess(transport: transport)
         self.now = now
         self.onStatus = onStatus
     }
 
     /// The names of the qualities, best first.
     public func qualities() async throws -> [String] {
-        try await variants(Self.mainPlayer).map(\.name)
+        try await sessions.variants(Self.mainPlayer).map(\.name)
     }
 
     /// Waits until there is something to play, which takes a moment when every source starts with an ad.
@@ -98,17 +98,22 @@ public actor LiveStreamSource {
                 // The end of the playlist is what comes next, so an ad there means this source is in a break as well.
                 stitcher.append(segments(backup.playlist), from: player)
                 if backup.playlist.segments.last?.isAd == false {
+                    adSince[player] = nil
                     report(.blockingAd(quality: backup.quality))
                     return stitcher.render()
                 }
+                // A new session may start with an ad of its own, so this one gets the time to finish.
+                let since = adSince[player] ?? now()
+                adSince[player] = since
+                if now().timeIntervalSince(since) < Self.backupPatience { continue }
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
                 // The next source may still work.
+                pausedUntil[player] = now().addingTimeInterval(Self.backupPause)
             }
-            // A new session often starts without the ad.
-            masters[player] = nil
-            pausedUntil[player] = now().addingTimeInterval(Self.backupPause)
+            adSince[player] = nil
+            await sessions.close(player)
         }
         report(.waitingForAd)
         guard !stitcher.isEmpty else { throw WaitingForAd() }
@@ -132,17 +137,17 @@ public actor LiveStreamSource {
             return try await load(Self.mainPlayer)
         } catch let error as HTTPError where (400..<500).contains(error.status) {
             // Playlist addresses expire, and change when the streamer reconnects.
-            masters[Self.mainPlayer] = nil
+            await sessions.close(Self.mainPlayer)
             return try await load(Self.mainPlayer)
         }
     }
 
     private func load(_ player: String) async throws -> (playlist: MediaPlaylist, quality: String) {
-        let variants = try await variants(player)
-        guard let variant = Self.pick(quality, from: variants, like: masters[Self.mainPlayer] ?? []) else {
+        let variants = try await sessions.variants(player)
+        guard let variant = Self.pick(quality, from: variants, like: await sessions.known(Self.mainPlayer)) else {
             throw StreamError.offline
         }
-        let data = try await HTTP.checked(URLRequest(url: variant.url), transport)
+        let data = try await HTTP.checked(URLRequest(url: variant.url), sessions.transport)
         return (M3U8.media(String(decoding: data, as: UTF8.self)), variant.name)
     }
 
@@ -152,13 +157,5 @@ public actor LiveStreamSource {
         if let exact = variants.first(where: { $0.name == quality }) { return exact }
         let height = main.first { $0.name == quality }?.height ?? Int(quality.prefix { $0 != "p" }) ?? .max
         return variants.min { abs($0.height - height) < abs($1.height - height) }
-    }
-
-    private func variants(_ player: String) async throws -> [StreamVariant] {
-        if let known = masters[player] { return known }
-        let type = player.replacingOccurrences(of: "-backup", with: "")
-        let variants = try await access.variants(access.masterURL(.live(login: login), playerType: type))
-        masters[player] = variants
-        return variants
     }
 }
