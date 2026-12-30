@@ -257,6 +257,16 @@
         }
       }
     },
+    "Jump to": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Springen zu"
+          }
+        }
+      }
+    },
     "Left": {
       "localizations": {
         "de": {

@@ -14,7 +14,7 @@ struct VideoView: View {
     var body: some View {
         ZStack {
             Color.black
-            if let error { Text(error) } else { SystemPlayer(player: player) }
+            if let error { Text(error) } else { SystemPlayer(player: player, duration: video.duration) }
         }
         .ignoresSafeArea()
         .task {
@@ -82,11 +82,27 @@ enum VideoProgress {
 
 private struct SystemPlayer: UIViewControllerRepresentable {
     let player: AVPlayer
+    let duration: TimeInterval
 
     func makeUIViewController(context: Context) -> AVPlayerViewController {
         let controller = AVPlayerViewController()
         controller.player = player
+        controller.transportBarCustomMenuItems = [jumpMenu]
         return controller
+    }
+
+    /// Times all over the broadcast, because fast forward is far too slow for one of several hours.
+    private var jumpMenu: UIMenu {
+        // The smallest steps that still make a short list.
+        let step = [5.0, 10, 15, 30].map { $0 * 60 }.first { duration / $0 <= 25 } ?? 3600
+        let times = stride(from: 0, to: duration, by: step).map { time in
+            UIAction(title: Duration.seconds(time).formatted(.time(pattern: .hourMinuteSecond))) { [player] _ in
+                player.seek(to: CMTime(seconds: time, preferredTimescale: 600))
+            }
+        }
+        return UIMenu(
+            title: String(localized: "Jump to"), image: UIImage(systemName: "clock.arrow.circlepath"),
+            children: times)
     }
 
     func updateUIViewController(_ controller: AVPlayerViewController, context: Context) {}

@@ -6,6 +6,7 @@ export interface Screen {
   element: HTMLElement;
   isOverlay?: boolean;
   onKey(key: Key, isRepeated: boolean): void;
+  onRelease?(key: Key): void;
   /** Opened, or visible again. */
   onShow?(): void;
   /** Covered by another screen, closed, or the app is in the background. */
@@ -74,6 +75,10 @@ export function isTop(screen: Screen): boolean {
 
 export function sendKey(key: Key, isRepeated: boolean): void {
   top()?.screen.onKey(key, isRepeated);
+}
+
+export function sendRelease(key: Key): void {
+  top()?.screen.onRelease?.(key);
 }
 
 document.addEventListener("visibilitychange", () => {
