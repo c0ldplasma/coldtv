@@ -1,0 +1,244 @@
+{
+  "description": "Plays a channel around ads. Each step sets what every player type gets, then asks for the playlist; null means there is nothing to play yet. `after` moves the clock (seconds), `expire` makes all playlist addresses so far stop working, and `tokens` counts the sessions started. A player type without a playlist answers with 500.",
+  "cases": [
+    {
+      "name": "plays around a midroll",
+      "input": {
+        "lowLatency": false,
+        "steps": [
+          {
+            "media": {
+              "popout": {"source": "m", "from": 0, "kinds": "llll"}
+            }
+          },
+          {
+            "media": {
+              "popout": {"source": "m", "from": 2, "kinds": "llaa"},
+              "embed": {"source": "e", "from": 2, "kinds": "llll"}
+            }
+          },
+          {
+            "media": {
+              "popout": {"source": "m", "from": 5, "kinds": "aall"},
+              "embed": {"source": "e", "from": 5, "kinds": "llll"}
+            }
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "playlist": ["m-l0", "m-l1", "m-l2", "m-l3"],
+            "tokens": 1
+          },
+          {
+            "playlist": ["m-l0", "m-l1", "m-l2", "m-l3", "e-l4", "e-l5"],
+            "tokens": 4
+          },
+          {
+            "playlist": ["m-l0", "m-l1", "m-l2", "m-l3", "e-l4", "e-l5", "m-l7", "m-l8"],
+            "tokens": 4
+          }
+        ],
+        "statuses": ["live 1080p60", "blockingAd 1080p60", "live 1080p60"]
+      }
+    },
+    {
+      "name": "starts with a backup during a preroll",
+      "input": {
+        "lowLatency": false,
+        "steps": [
+          {
+            "media": {
+              "popout": {"source": "m", "from": 0, "kinds": "aaaa"},
+              "embed": {"source": "e", "from": 0, "kinds": "aaaa"},
+              "autoplay": {"source": "p", "from": 0, "kinds": "llll"}
+            }
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "playlist": ["p-l0", "p-l1", "p-l2", "p-l3"],
+            "tokens": 5
+          }
+        ],
+        "statuses": ["blockingAd 360p60"]
+      }
+    },
+    {
+      "name": "never shows an ad when every source has one",
+      "input": {
+        "lowLatency": false,
+        "steps": [
+          {
+            "media": {
+              "popout": {"source": "popout", "from": 0, "kinds": "aa"},
+              "embed": {"source": "embed", "from": 0, "kinds": "aa"},
+              "site": {"source": "site", "from": 0, "kinds": "aa"},
+              "autoplay": {"source": "autoplay", "from": 0, "kinds": "aa"}
+            }
+          },
+          {
+            "media": {
+              "popout": {"source": "popout", "from": 0, "kinds": "aa"},
+              "embed": {"source": "embed", "from": 0, "kinds": "aa"},
+              "site": {"source": "site", "from": 0, "kinds": "aa"},
+              "autoplay": {"source": "autoplay", "from": 0, "kinds": "aa"}
+            }
+          },
+          {
+            "after": 11,
+            "media": {
+              "popout": {"source": "popout", "from": 0, "kinds": "aa"},
+              "embed": {"source": "embed", "from": 0, "kinds": "aa"},
+              "site": {"source": "site", "from": 0, "kinds": "aa"},
+              "autoplay": {"source": "autoplay", "from": 0, "kinds": "aa"}
+            }
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {"playlist": null, "tokens": 5},
+          {"playlist": null, "tokens": 5},
+          {"playlist": null, "tokens": 9}
+        ],
+        "statuses": ["waitingForAd"]
+      }
+    },
+    {
+      "name": "ignores announced segments without low latency",
+      "input": {
+        "lowLatency": false,
+        "steps": [
+          {
+            "media": {
+              "popout": {
+                "source": "m",
+                "from": 0,
+                "kinds": "ll",
+                "upcoming": ["m-l2", "m-l3"]
+              }
+            }
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "playlist": ["m-l0", "m-l1"],
+            "tokens": 1
+          }
+        ],
+        "statuses": ["live 1080p60"]
+      }
+    },
+    {
+      "name": "plays announced segments with low latency",
+      "input": {
+        "lowLatency": true,
+        "steps": [
+          {
+            "media": {
+              "popout": {
+                "source": "m",
+                "from": 0,
+                "kinds": "ll",
+                "upcoming": ["m-l2", "m-l3"]
+              }
+            }
+          },
+          {
+            "media": {
+              "popout": {"source": "m", "from": 1, "kinds": "lll"}
+            }
+          },
+          {
+            "media": {
+              "popout": {
+                "source": "m",
+                "from": 3,
+                "kinds": "la",
+                "upcoming": ["m-x2", "m-x3"]
+              }
+            }
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "playlist": ["m-l0", "m-l1", "m-l2", "m-l3"],
+            "tokens": 1
+          },
+          {
+            "playlist": ["m-l0", "m-l1", "m-l2", "m-l3"],
+            "tokens": 1
+          },
+          {
+            "playlist": ["m-l0", "m-l1", "m-l2", "m-l3"],
+            "tokens": 5
+          }
+        ],
+        "statuses": ["live 1080p60", "waitingForAd"]
+      }
+    },
+    {
+      "name": "survives a broken backup",
+      "input": {
+        "lowLatency": false,
+        "steps": [
+          {
+            "media": {
+              "popout": {"source": "m", "from": 0, "kinds": "aa"},
+              "autoplay": {"source": "p", "from": 0, "kinds": "ll"}
+            }
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "playlist": ["p-l0", "p-l1"],
+            "tokens": 5
+          }
+        ],
+        "statuses": ["blockingAd 360p60"]
+      }
+    },
+    {
+      "name": "gets a new address when the old one expired",
+      "input": {
+        "lowLatency": false,
+        "steps": [
+          {
+            "media": {
+              "popout": {"source": "m", "from": 0, "kinds": "ll"}
+            }
+          },
+          {
+            "expire": true,
+            "media": {
+              "popout": {"source": "m", "from": 1, "kinds": "ll"}
+            }
+          }
+        ]
+      },
+      "expect": {
+        "steps": [
+          {
+            "playlist": ["m-l0", "m-l1"],
+            "tokens": 1
+          },
+          {
+            "playlist": ["m-l0", "m-l1", "m-l2"],
+            "tokens": 2
+          }
+        ],
+        "statuses": ["live 1080p60"]
+      }
+    }
+  ]
+}

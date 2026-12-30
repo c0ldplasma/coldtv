@@ -1,0 +1,26 @@
+{
+  "description": "Reads one IRC line.",
+  "cases": [
+    {
+      "name": "tags with escapes",
+      "input": "@a=x\\sy\\:z\\\\;b;c= :nick!n@h PRIVMSG #chan :hello :) world",
+      "expect": {
+        "tags": {"a": "x y;z\\", "b": "", "c": ""},
+        "prefix": "nick!n@h",
+        "command": "PRIVMSG",
+        "parameters": ["#chan", "hello :) world"]
+      }
+    },
+    {
+      "name": "no tags or prefix",
+      "input": "PING :tmi.twitch.tv",
+      "expect": {"tags": {}, "prefix": null, "command": "PING", "parameters": ["tmi.twitch.tv"]}
+    },
+    {
+      "name": "a value with an equals sign",
+      "input": "@a=b=c PING",
+      "expect": {"tags": {"a": "b=c"}, "prefix": null, "command": "PING", "parameters": []}
+    },
+    {"name": "nothing", "input": "", "expect": null}
+  ]
+}

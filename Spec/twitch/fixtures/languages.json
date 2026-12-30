@@ -1,0 +1,15 @@
+{
+  "description": "The language filter. `setting` is how the selection is stored.",
+  "cases": [
+    {
+      "name": "two languages",
+      "input": {"setting": "en,de", "streams": ["en", "de", "fr"]},
+      "expect": {"setting": "de,en", "streams": ["en", "de"]}
+    },
+    {
+      "name": "none means all",
+      "input": {"setting": "", "streams": ["en", "de"]},
+      "expect": {"setting": "", "streams": ["en", "de"]}
+    }
+  ]
+}

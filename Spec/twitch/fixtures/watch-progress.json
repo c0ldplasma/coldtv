@@ -1,0 +1,29 @@
+{
+  "description": "Where a past broadcast goes on. All times in seconds.",
+  "cases": [
+    {
+      "name": "in the middle",
+      "input": {"saves": [{"id": "1", "position": 7200, "duration": 21600}], "id": "1"},
+      "expect": {"resume": 7200, "fraction": 0.3333}
+    },
+    {
+      "name": "finished but for the credits",
+      "input": {
+        "saves": [{"id": "1", "position": 7200, "duration": 21600}, {"id": "1", "position": 21590, "duration": 21600}],
+        "id": "1"
+      },
+      "expect": {"resume": null, "fraction": 0.9995}
+    },
+    {
+      "name": "hardly begun",
+      "input": {"saves": [{"id": "1", "position": 20, "duration": 21600}], "id": "1"},
+      "expect": {"resume": null, "fraction": 0.0009}
+    },
+    {"name": "never watched", "input": {"saves": [], "id": "1"}, "expect": {"resume": null, "fraction": null}},
+    {
+      "name": "no length",
+      "input": {"saves": [{"id": "1", "position": 20, "duration": 0}], "id": "1"},
+      "expect": {"resume": null, "fraction": null}
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "description": "Reads a chat message with everything around its text. `sentAt` is in milliseconds.",
+  "cases": [
+    {
+      "name": "a reply with badges and a dark name",
+      "input": "@id=1;user-id=7;display-name=Foo;badges=subscriber/3,vip/1;color=#0000FF;tmi-sent-ts=1500;reply-parent-display-name=Bar :foo!foo@foo PRIVMSG #c :@Bar hi @Coldfan, there",
+      "expect": {
+        "author": "Foo",
+        "color": "#6868FF",
+        "badges": ["https://b/3"],
+        "replyTo": "Bar",
+        "notice": null,
+        "isAction": false,
+        "sentAt": 1500,
+        "tokens": [{"text": "hi"}, {"mention": "@Coldfan,"}, {"text": "there"}]
+      }
+    },
+    {
+      "name": "a reply to the viewer",
+      "input": "@id=1;color=#FFFFFF;reply-parent-display-name=coldfan :foo!f@f PRIVMSG #c :@coldfan yes",
+      "expect": {
+        "author": "foo",
+        "color": "#FFFFFF",
+        "badges": [],
+        "replyTo": "coldfan",
+        "notice": null,
+        "isAction": false,
+        "sentAt": null,
+        "tokens": [{"text": "yes"}]
+      }
+    },
+    {
+      "name": "an action",
+      "input": "@id=1;color=#FFFFFF :foo!f@f PRIVMSG #c :\u0001ACTION waves\u0001",
+      "expect": {
+        "author": "foo",
+        "color": "#FFFFFF",
+        "badges": [],
+        "replyTo": null,
+        "notice": null,
+        "isAction": true,
+        "sentAt": null,
+        "tokens": [{"text": "waves"}]
+      }
+    },
+    {
+      "name": "a sub without a message",
+      "input": "@id=2;login=foo;color=#FFFFFF;system-msg=foo\\ssubscribed :tmi.twitch.tv USERNOTICE #c",
+      "expect": {
+        "author": "foo",
+        "color": "#FFFFFF",
+        "badges": [],
+        "replyTo": null,
+        "notice": "foo subscribed",
+        "isAction": false,
+        "sentAt": null,
+        "tokens": []
+      }
+    },
+    {
+      "name": "a name that isn't the login",
+      "input": "@id=3;login=taro;color=#FFFFFF;display-name=太郎 :taro!t@t PRIVMSG #c :hi",
+      "expect": {
+        "author": "太郎 (taro)",
+        "color": "#FFFFFF",
+        "badges": [],
+        "replyTo": null,
+        "notice": null,
+        "isAction": false,
+        "sentAt": null,
+        "tokens": [{"text": "hi"}]
+      }
+    },
+    {
+      "name": "no color chosen",
+      "input": "@id=4 :foo!f@f PRIVMSG #c :hi",
+      "expect": {
+        "author": "foo",
+        "color": "#D2691E",
+        "badges": [],
+        "replyTo": null,
+        "notice": null,
+        "isAction": false,
+        "sentAt": null,
+        "tokens": [{"text": "hi"}]
+      }
+    },
+    {"name": "no message", "input": "PING :x", "expect": null}
+  ]
+}

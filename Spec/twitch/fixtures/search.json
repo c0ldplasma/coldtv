@@ -1,0 +1,132 @@
+{
+  "description": "Sorts found channels: the exact name, then names that start with it, then the rest; live ones apart.",
+  "cases": [
+    {
+      "name": "exact name first",
+      "input": {
+        "text": "Foo",
+        "data": [
+          {
+            "id": "xfoo",
+            "broadcaster_login": "xfoo",
+            "display_name": "xfoo",
+            "broadcaster_language": "de",
+            "is_live": true,
+            "title": "",
+            "game_name": "",
+            "started_at": "",
+            "thumbnail_url": "https://a/1.png"
+          },
+          {
+            "id": "foobar",
+            "broadcaster_login": "foobar",
+            "display_name": "foobar",
+            "broadcaster_language": "de",
+            "is_live": false,
+            "title": "",
+            "game_name": "",
+            "started_at": "",
+            "thumbnail_url": "https://a/1.png"
+          },
+          {
+            "id": "foo",
+            "broadcaster_login": "foo",
+            "display_name": "Foo",
+            "broadcaster_language": "de",
+            "is_live": false,
+            "title": "",
+            "game_name": "",
+            "started_at": "",
+            "thumbnail_url": "https://a/1.png"
+          },
+          {
+            "id": "foolive",
+            "broadcaster_login": "foolive",
+            "display_name": "foolive",
+            "broadcaster_language": "de",
+            "is_live": true,
+            "title": "",
+            "game_name": "",
+            "started_at": "",
+            "thumbnail_url": "https://a/1.png"
+          }
+        ]
+      },
+      "expect": {"live": ["foolive", "xfoo"], "offline": ["foo", "foobar"]}
+    },
+    {
+      "name": "spaces don't matter",
+      "input": {
+        "text": "foo bar",
+        "data": [
+          {
+            "id": "xfoo",
+            "broadcaster_login": "xfoo",
+            "display_name": "xfoo",
+            "broadcaster_language": "de",
+            "is_live": true,
+            "title": "",
+            "game_name": "",
+            "started_at": "",
+            "thumbnail_url": "https://a/1.png"
+          },
+          {
+            "id": "foobar",
+            "broadcaster_login": "foobar",
+            "display_name": "foobar",
+            "broadcaster_language": "de",
+            "is_live": false,
+            "title": "",
+            "game_name": "",
+            "started_at": "",
+            "thumbnail_url": "https://a/1.png"
+          },
+          {
+            "id": "foo",
+            "broadcaster_login": "foo",
+            "display_name": "Foo",
+            "broadcaster_language": "de",
+            "is_live": false,
+            "title": "",
+            "game_name": "",
+            "started_at": "",
+            "thumbnail_url": "https://a/1.png"
+          },
+          {
+            "id": "foolive",
+            "broadcaster_login": "foolive",
+            "display_name": "foolive",
+            "broadcaster_language": "de",
+            "is_live": true,
+            "title": "",
+            "game_name": "",
+            "started_at": "",
+            "thumbnail_url": "https://a/1.png"
+          }
+        ]
+      },
+      "expect": {"live": ["xfoo", "foolive"], "offline": ["foobar", "foo"]}
+    },
+    {
+      "name": "a broken entry is skipped",
+      "input": {
+        "text": "x",
+        "data": [
+          {"id": "1"},
+          {
+            "id": "xfoo",
+            "broadcaster_login": "xfoo",
+            "display_name": "xfoo",
+            "broadcaster_language": "de",
+            "is_live": true,
+            "title": "",
+            "game_name": "",
+            "started_at": "",
+            "thumbnail_url": "https://a/1.png"
+          }
+        ]
+      },
+      "expect": {"live": ["xfoo"], "offline": []}
+    }
+  ]
+}

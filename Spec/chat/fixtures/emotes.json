@@ -1,0 +1,81 @@
+{
+  "description": "Reads the answers of the emote services.",
+  "cases": [
+    {
+      "name": "7TV channel, with a broken entry",
+      "input": {
+        "service": "7tvChannel",
+        "body": {
+          "emote_set": {
+            "emotes": [
+              {"broken": 1},
+              {
+                "name": "A",
+                "flags": 0,
+                "data": {"flags": 256, "host": {"url": "//cdn/1", "files": [{"name": "1x.avif"}, {"name": "2x.webp"}]}}
+              }
+            ]
+          }
+        }
+      },
+      "expect": [{"name": "A", "url": "https://cdn/1/2x.webp", "isOverlay": true}]
+    },
+    {
+      "name": "7TV channel without emotes",
+      "input": {"service": "7tvChannel", "body": {"emote_set": null}},
+      "expect": []
+    },
+    {
+      "name": "7TV global, zero width in the set, no 2x",
+      "input": {
+        "service": "7tvGlobal",
+        "body": {
+          "emotes": [
+            {
+              "name": "B",
+              "flags": 1,
+              "data": {"flags": 0, "host": {"url": "//cdn/2", "files": [{"name": "1x.avif"}, {"name": "1x.webp"}]}}
+            }
+          ]
+        }
+      },
+      "expect": [{"name": "B", "url": "https://cdn/2/1x.webp", "isOverlay": true}]
+    },
+    {
+      "name": "BetterTTV global",
+      "input": {"service": "bttvGlobal", "body": [{"id": "1", "code": "D"}, {"id": "2", "code": "SantaHat"}]},
+      "expect": [
+        {"name": "D", "url": "https://cdn.betterttv.net/emote/1/2x", "isOverlay": false},
+        {"name": "SantaHat", "url": "https://cdn.betterttv.net/emote/2/2x", "isOverlay": true}
+      ]
+    },
+    {
+      "name": "BetterTTV channel",
+      "input": {
+        "service": "bttvChannel",
+        "body": {"channelEmotes": [{"id": "1", "code": "D"}], "sharedEmotes": [{"id": "3", "code": "F"}]}
+      },
+      "expect": [
+        {"name": "D", "url": "https://cdn.betterttv.net/emote/1/2x", "isOverlay": false},
+        {"name": "F", "url": "https://cdn.betterttv.net/emote/3/2x", "isOverlay": false}
+      ]
+    },
+    {
+      "name": "FrankerFaceZ without effects",
+      "input": {
+        "service": "ffz",
+        "body": {
+          "sets": {
+            "3": {
+              "emoticons": [
+                {"name": "Z", "modifier": false, "modifier_flags": 0, "urls": {"1": "https://f/1"}},
+                {"name": "ffzX", "modifier": true, "modifier_flags": 3, "urls": {"1": "https://f/2"}}
+              ]
+            }
+          }
+        }
+      },
+      "expect": [{"name": "Z", "url": "https://f/1", "isOverlay": false}]
+    }
+  ]
+}

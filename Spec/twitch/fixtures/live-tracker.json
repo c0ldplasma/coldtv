@@ -1,0 +1,42 @@
+{
+  "description": "Notices who goes live. Every step is one look `at` a time in seconds at the `live` channels; expected are the new ones.",
+  "cases": [
+    {
+      "name": "who is live at the start is no news",
+      "input": {
+        "steps": [
+          {"at": 100, "live": [{"id": "a", "startedAt": 0}]},
+          {"at": 160, "live": [{"id": "a", "startedAt": 0}, {"id": "b", "startedAt": 150}]},
+          {"at": 220, "live": [{"id": "a", "startedAt": 0}, {"id": "b", "startedAt": 150}]}
+        ]
+      },
+      "expect": [[], ["b"], []]
+    },
+    {
+      "name": "a short interruption is no news, even with a new start",
+      "input": {
+        "steps": [
+          {"at": 100, "live": [{"id": "a", "startedAt": 50}]},
+          {"at": 160, "live": []},
+          {"at": 220, "live": [{"id": "a", "startedAt": 210}]}
+        ]
+      },
+      "expect": [[], [], []]
+    },
+    {
+      "name": "after hours on standby only what has just started counts",
+      "input": {
+        "steps": [
+          {"at": 100, "live": [{"id": "a", "startedAt": 0}, {"id": "b", "startedAt": 0}]},
+          {"at": 10000, "live": [{"id": "b", "startedAt": 9900}, {"id": "c", "startedAt": 5000}]}
+        ]
+      },
+      "expect": [[], ["b"]]
+    },
+    {
+      "name": "a missing start time counts as new",
+      "input": {"steps": [{"at": 100, "live": []}, {"at": 160, "live": [{"id": "a", "startedAt": null}]}]},
+      "expect": [[], ["a"]]
+    }
+  ]
+}

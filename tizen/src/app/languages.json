@@ -1,0 +1,15 @@
+{
+  "en": {
+    "de": "German", "en": "English", "ar": "Arabic", "cs": "Czech", "da": "Danish", "el": "Greek", "es": "Spanish",
+    "fi": "Finnish", "fr": "French", "hu": "Hungarian", "it": "Italian", "ja": "Japanese", "ko": "Korean", "nl": "Dutch",
+    "no": "Norwegian", "pl": "Polish", "pt": "Portuguese", "ro": "Romanian", "ru": "Russian", "sv": "Swedish",
+    "th": "Thai", "tr": "Turkish", "uk": "Ukrainian", "vi": "Vietnamese", "zh": "Chinese"
+  },
+  "de": {
+    "de": "Deutsch", "en": "Englisch", "ar": "Arabisch", "cs": "Tschechisch", "da": "Dänisch", "el": "Griechisch",
+    "es": "Spanisch", "fi": "Finnisch", "fr": "Französisch", "hu": "Ungarisch", "it": "Italienisch", "ja": "Japanisch",
+    "ko": "Koreanisch", "nl": "Niederländisch", "no": "Norwegisch", "pl": "Polnisch", "pt": "Portugiesisch",
+    "ro": "Rumänisch", "ru": "Russisch", "sv": "Schwedisch", "th": "Thailändisch", "tr": "Türkisch",
+    "uk": "Ukrainisch", "vi": "Vietnamesisch", "zh": "Chinesisch"
+  }
+}

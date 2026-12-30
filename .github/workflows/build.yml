@@ -1,0 +1,50 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to a PR makes its older run pointless.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  samsung:
+    name: Samsung TV
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that both apps match Spec/
+        run: python3 scripts/check-contract.py
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tizen/package-lock.json
+
+      - run: npm ci
+        working-directory: tizen
+      - run: npm run check
+        working-directory: tizen
+      - run: npm test
+        working-directory: tizen
+      - run: node build.mjs https://coldtv.example/
+        working-directory: tizen
+
+  apple:
+    name: Apple TV
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Test
+        run: swift test --package-path ColdTVCore
+
+      - name: Build
+        run: |
+          xcodebuild build -project ColdTV.xcodeproj -scheme ColdTV -configuration Release \
+            -destination 'generic/platform=tvOS' CODE_SIGNING_ALLOWED=NO

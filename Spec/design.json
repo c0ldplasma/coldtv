@@ -1,0 +1,21 @@
+{
+  "colors": {
+    "accent": "#7CD0FF",
+    "onAccent": "#00344A",
+    "surface": "#121318",
+    "raised": "#1F1F25"
+  },
+  "sizes": {
+    "cornerRadius": 28,
+    "chatWidth": 460,
+    "chatText": 23,
+    "chatEmote": 34,
+    "chatBadge": 22,
+    "columnSpacing": 48,
+    "streamColumns": 4,
+    "categoryColumns": 6,
+    "offlineColumns": 7,
+    "avatar": 160,
+    "profileAvatar": 220
+  }
+}

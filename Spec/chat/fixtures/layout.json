@@ -1,0 +1,26 @@
+{
+  "description": "What a click on a chat layout button goes to.",
+  "cases": [
+    {"name": "positions after topLeft", "input": {"list": "positions", "after": "topLeft"}, "expect": "top"},
+    {"name": "positions after top", "input": {"list": "positions", "after": "top"}, "expect": "topRight"},
+    {"name": "positions after topRight", "input": {"list": "positions", "after": "topRight"}, "expect": "right"},
+    {"name": "positions after right", "input": {"list": "positions", "after": "right"}, "expect": "bottomRight"},
+    {
+      "name": "positions after bottomRight",
+      "input": {"list": "positions", "after": "bottomRight"},
+      "expect": "bottom"
+    },
+    {"name": "positions after bottom", "input": {"list": "positions", "after": "bottom"}, "expect": "bottomLeft"},
+    {"name": "positions after bottomLeft", "input": {"list": "positions", "after": "bottomLeft"}, "expect": "left"},
+    {"name": "positions after left", "input": {"list": "positions", "after": "left"}, "expect": "topLeft"},
+    {"name": "heights after 25", "input": {"list": "heights", "after": 25}, "expect": 33},
+    {"name": "heights after 33", "input": {"list": "heights", "after": 33}, "expect": 50},
+    {"name": "heights after 50", "input": {"list": "heights", "after": 50}, "expect": 66},
+    {"name": "heights after 66", "input": {"list": "heights", "after": 66}, "expect": 75},
+    {"name": "heights after 75", "input": {"list": "heights", "after": 75}, "expect": 100},
+    {"name": "heights after 100", "input": {"list": "heights", "after": 100}, "expect": 25},
+    {"name": "backgrounds after 40", "input": {"list": "backgrounds", "after": 40}, "expect": 60},
+    {"name": "backgrounds after 100", "input": {"list": "backgrounds", "after": 100}, "expect": 0},
+    {"name": "backgrounds after 45", "input": {"list": "backgrounds", "after": 45}, "expect": 0}
+  ]
+}

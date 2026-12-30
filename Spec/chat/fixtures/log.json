@@ -1,0 +1,71 @@
+{
+  "description": "What the chat shows. Every step happens `at` a time in seconds; an `event` is added with a `delay`, and `shows` steps list the messages on screen then.",
+  "cases": [
+    {
+      "name": "messages wait for the video, once each, up to the limit",
+      "input": {
+        "capacity": 2,
+        "steps": [
+          {"at": 0, "event": {"message": "1", "user": "a"}, "delay": 5},
+          {"at": 0, "event": {"message": "2", "user": "b"}, "delay": 5},
+          {"at": 0, "event": {"message": "3", "user": "a"}, "delay": 5},
+          {"at": 0, "event": {"message": "3", "user": "a"}, "delay": 5},
+          {"at": 4},
+          {"at": 5}
+        ]
+      },
+      "expect": [[], ["2", "3"]]
+    },
+    {
+      "name": "a ban removes one user's messages",
+      "input": {
+        "capacity": 9,
+        "steps": [
+          {"at": 0, "event": {"message": "1", "user": "a"}, "delay": 0},
+          {"at": 0, "event": {"message": "2", "user": "b"}, "delay": 0},
+          {"at": 0, "event": {"clear": "a"}, "delay": 0},
+          {"at": 0}
+        ]
+      },
+      "expect": [["2"]]
+    },
+    {
+      "name": "clearing the chat removes everything",
+      "input": {
+        "capacity": 9,
+        "steps": [
+          {"at": 0, "event": {"message": "1", "user": "a"}, "delay": 0},
+          {"at": 0, "event": {"clear": null}, "delay": 0},
+          {"at": 0}
+        ]
+      },
+      "expect": [[]]
+    },
+    {
+      "name": "deleting one message",
+      "input": {
+        "capacity": 9,
+        "steps": [
+          {"at": 0, "event": {"message": "1", "user": "a"}, "delay": 0},
+          {"at": 0, "event": {"message": "2", "user": "a"}, "delay": 0},
+          {"at": 1},
+          {"at": 1, "event": {"delete": "1"}, "delay": 0},
+          {"at": 1}
+        ]
+      },
+      "expect": [["1", "2"], ["2"]]
+    },
+    {
+      "name": "the order stays when the delay gets shorter",
+      "input": {
+        "capacity": 9,
+        "steps": [
+          {"at": 0, "event": {"message": "1", "user": "a"}, "delay": 10},
+          {"at": 1, "event": {"message": "2", "user": "a"}, "delay": 2},
+          {"at": 3}
+        ]
+      },
+      "expect": [["1", "2"]]
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+name: Bug report
+description: Something in ColdTV doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Please check the [existing issues](https://github.com/c0ldplasma/coldtv/issues) first; if yours is already there, add what you know to it instead.
+        Security problems, such as a way to leak your Twitch login, don't belong here: report them [privately](https://github.com/c0ldplasma/coldtv/security/advisories/new).
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug.
+      placeholder: Emotes from 7TV don't show up in one channel, the text appears instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The exact steps that make the bug happen, starting from opening the app. Mention the channel if it only happens in one.
+      placeholder: |
+        1. Open the stream of #example
+        2. Show the controls
+        3. Choose Chat layout
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often does it happen?
+      options:
+        - Every time
+        - Sometimes
+        - It happened once
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Apple TV
+        - Samsung TV
+        - Both
+    validations:
+      required: true
+
+  - type: input
+    id: app-version
+    attributes:
+      label: ColdTV version
+      description: On Samsung TVs shown in the settings, on Apple TV the commit it was built from.
+      placeholder: 2026-12-30-b63d059c
+    validations:
+      required: true
+
+  - type: input
+    id: os-version
+    attributes:
+      label: TV software version
+      placeholder: tvOS 26.1, Tizen 4.0
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      placeholder: Apple TV 4K (2022), Samsung GQ55Q6FN
+    validations:
+      required: true
+
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots or screen recording
+      description: Drag files in here; a photo of the TV is fine. On Samsung TVs, turn on the technical details in the settings first.
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Error messages the app showed, when it started (e.g. after an update), or what you already tried.

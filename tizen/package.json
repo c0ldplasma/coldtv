@@ -1,0 +1,22 @@
+{
+  "name": "coldtv-tizen",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node build.mjs --serve",
+    "build": "node build.mjs",
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "deploy": "npm run check && npm test && node build.mjs https://plasmari-coldtv.pages.dev/ && wrangler pages deploy dist/web --project-name plasmari-coldtv --branch main --commit-dirty=true"
+  },
+  "dependencies": {
+    "hls.js": "1.7.5",
+    "qrcode-generator": "2.0.4"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2",
+    "wrangler": "4.177.0"
+  }
+}

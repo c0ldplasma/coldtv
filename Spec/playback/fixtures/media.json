@@ -1,0 +1,212 @@
+{
+  "description": "Reads a media playlist: ads, dates, announced segments.",
+  "cases": [
+    {
+      "name": "recorded from Twitch during an ad",
+      "input": {
+        "lines": [
+          "#EXTM3U",
+          "#EXT-X-DATERANGE:ID=\"stitched-ad-1798583192-15235000000\",CLASS=\"twitch-stitched-ad\",DURATION=15.235",
+          "#EXT-X-DISCONTINUITY",
+          "#EXT-X-PROGRAM-DATE-TIME:2026-12-29T22:26:32.036Z",
+          "#EXTINF:2.000,Amazon|2488883100494",
+          "https://a/1.ts",
+          "#EXT-X-DISCONTINUITY",
+          "#EXT-X-PROGRAM-DATE-TIME:2026-12-29T22:26:34.036Z",
+          "#EXTINF:2.000,live",
+          "https://a/2.ts"
+        ]
+      },
+      "expect": {
+        "hasAds": true,
+        "hasEnded": false,
+        "segments": [
+          {
+            "url": "https://a/1.ts",
+            "duration": 2,
+            "date": "2026-12-29T22:26:32.036Z",
+            "isAd": true,
+            "isDiscontinuity": true,
+            "map": null
+          },
+          {
+            "url": "https://a/2.ts",
+            "duration": 2,
+            "date": "2026-12-29T22:26:34.036Z",
+            "isAd": false,
+            "isDiscontinuity": true,
+            "map": null
+          }
+        ],
+        "upcoming": []
+      }
+    },
+    {
+      "name": "an unknown title is no ad without an ad marker",
+      "input": {
+        "lines": ["#EXTINF:2.0,", "https://a/1.ts"]
+      },
+      "expect": {
+        "hasAds": false,
+        "hasEnded": false,
+        "segments": [
+          {
+            "url": "https://a/1.ts",
+            "duration": 2,
+            "date": null,
+            "isAd": false,
+            "isDiscontinuity": false,
+            "map": null
+          }
+        ],
+        "upcoming": []
+      }
+    },
+    {
+      "name": "a segment without a date follows the one before",
+      "input": {
+        "lines": [
+          "#EXT-X-PROGRAM-DATE-TIME:2026-12-29T22:00:00Z",
+          "#EXTINF:2.000,live",
+          "https://a/1.ts",
+          "#EXTINF:1.500,live",
+          "https://a/2.ts"
+        ]
+      },
+      "expect": {
+        "hasAds": false,
+        "hasEnded": false,
+        "segments": [
+          {
+            "url": "https://a/1.ts",
+            "duration": 2,
+            "date": "2026-12-29T22:00:00.000Z",
+            "isAd": false,
+            "isDiscontinuity": false,
+            "map": null
+          },
+          {
+            "url": "https://a/2.ts",
+            "duration": 1.5,
+            "date": "2026-12-29T22:00:02.000Z",
+            "isAd": false,
+            "isDiscontinuity": false,
+            "map": null
+          }
+        ],
+        "upcoming": []
+      }
+    },
+    {
+      "name": "announced segments continue the last one",
+      "input": {
+        "lines": [
+          "#EXT-X-PROGRAM-DATE-TIME:2026-12-29T22:00:00.500Z",
+          "#EXTINF:2.000,live",
+          "https://a/1.ts",
+          "#EXT-X-TWITCH-PREFETCH:https://a/2.ts",
+          "#EXT-X-TWITCH-PREFETCH:https://a/3.ts"
+        ]
+      },
+      "expect": {
+        "hasAds": false,
+        "hasEnded": false,
+        "segments": [
+          {
+            "url": "https://a/1.ts",
+            "duration": 2,
+            "date": "2026-12-29T22:00:00.500Z",
+            "isAd": false,
+            "isDiscontinuity": false,
+            "map": null
+          }
+        ],
+        "upcoming": [
+          {
+            "url": "https://a/2.ts",
+            "duration": 2,
+            "date": "2026-12-29T22:00:02.500Z",
+            "isAd": false,
+            "isDiscontinuity": false,
+            "map": null
+          },
+          {
+            "url": "https://a/3.ts",
+            "duration": 2,
+            "date": "2026-12-29T22:00:04.500Z",
+            "isAd": false,
+            "isDiscontinuity": false,
+            "map": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "announced segments are ignored around an ad",
+      "input": {
+        "lines": [
+          "#EXTM3U",
+          "#EXT-X-DATERANGE:ID=\"stitched-ad-1798583192-15235000000\",CLASS=\"twitch-stitched-ad\",DURATION=15.235",
+          "#EXT-X-DISCONTINUITY",
+          "#EXT-X-PROGRAM-DATE-TIME:2026-12-29T22:26:32.036Z",
+          "#EXTINF:2.000,Amazon|2488883100494",
+          "https://a/1.ts",
+          "#EXT-X-DISCONTINUITY",
+          "#EXT-X-PROGRAM-DATE-TIME:2026-12-29T22:26:34.036Z",
+          "#EXTINF:2.000,live",
+          "https://a/2.ts",
+          "#EXT-X-TWITCH-PREFETCH:https://a/3.ts"
+        ]
+      },
+      "expect": {
+        "hasAds": true,
+        "hasEnded": false,
+        "segments": [
+          {
+            "url": "https://a/1.ts",
+            "duration": 2,
+            "date": "2026-12-29T22:26:32.036Z",
+            "isAd": true,
+            "isDiscontinuity": true,
+            "map": null
+          },
+          {
+            "url": "https://a/2.ts",
+            "duration": 2,
+            "date": "2026-12-29T22:26:34.036Z",
+            "isAd": false,
+            "isDiscontinuity": true,
+            "map": null
+          }
+        ],
+        "upcoming": []
+      }
+    },
+    {
+      "name": "fragmented MP4, ended",
+      "input": {
+        "lines": [
+          "#EXT-X-MAP:URI=\"https://a/i.mp4\"",
+          "#EXTINF:2.000,live",
+          "https://a/1.mp4",
+          "#EXT-X-ENDLIST"
+        ]
+      },
+      "expect": {
+        "hasAds": false,
+        "hasEnded": true,
+        "segments": [
+          {
+            "url": "https://a/1.mp4",
+            "duration": 2,
+            "date": null,
+            "isAd": false,
+            "isDiscontinuity": false,
+            "map": "#EXT-X-MAP:URI=\"https://a/i.mp4\""
+          }
+        ],
+        "upcoming": []
+      }
+    }
+  ]
+}

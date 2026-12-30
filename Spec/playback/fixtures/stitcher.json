@@ -1,0 +1,73 @@
+{
+  "description": "Joins segments of several sessions into one playlist. `discontinuities` counts the marks in it.",
+  "cases": [
+    {
+      "name": "continues in another session by clock time",
+      "input": {
+        "capacity": 3,
+        "append": [
+          {"source": "m", "from": 100, "kinds": "lll"},
+          {"source": "b", "from": 101, "kinds": "llll"}
+        ]
+      },
+      "expect": {
+        "segments": ["m-l102", "b-l103", "b-l104"],
+        "mediaSequence": 2,
+        "discontinuitySequence": 0,
+        "targetDuration": 2,
+        "discontinuities": 1
+      }
+    },
+    {
+      "name": "counts a change of source that left the window",
+      "input": {
+        "capacity": 3,
+        "append": [
+          {"source": "m", "from": 100, "kinds": "lll"},
+          {"source": "b", "from": 101, "kinds": "llll"},
+          {"source": "b", "from": 105, "kinds": "lll"}
+        ]
+      },
+      "expect": {
+        "segments": ["b-l105", "b-l106", "b-l107"],
+        "mediaSequence": 5,
+        "discontinuitySequence": 1,
+        "targetDuration": 2,
+        "discontinuities": 0
+      }
+    },
+    {
+      "name": "a gap is a discontinuity",
+      "input": {
+        "capacity": 15,
+        "append": [
+          {"source": "m", "from": 0, "kinds": "ll"},
+          {"source": "m", "from": 9, "kinds": "ll"}
+        ]
+      },
+      "expect": {
+        "segments": ["m-l0", "m-l1", "m-l9", "m-l10"],
+        "mediaSequence": 0,
+        "discontinuitySequence": 0,
+        "targetDuration": 2,
+        "discontinuities": 1
+      }
+    },
+    {
+      "name": "never adds ads",
+      "input": {
+        "capacity": 15,
+        "append": [
+          {"source": "m", "from": 0, "kinds": "laal"}
+        ]
+      },
+      "expect": {
+        "segments": ["m-l0", "m-l3"],
+        "mediaSequence": 0,
+        "discontinuitySequence": 0,
+        "targetDuration": 2,
+        "discontinuities": 1
+      }
+    }
+  ]
+}
