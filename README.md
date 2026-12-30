@@ -88,12 +88,15 @@ beginning. Otherwise broadcasts go on where they were left.
 
 - `ColdTVCore/` holds everything without UI, with tests (`swift test --package-path ColdTVCore`).
 - `App/` holds the SwiftUI app.
-- **Login** is Twitch's device code flow with ColdChat's client id. The token renews itself and is in the keychain.
+- **Login** is Twitch's device code flow with the client id of Twitch's own TV app. That isn't official: Twitch could
+  block it, or act against the account. The token doesn't expire, stays on the TV, and is revoked by logging out.
 - **Video**: `LiveStreamSource` gets the playlists the way Twitch's website does. This is not a public API; when streams
   stop loading, look there first (the client id and query hash in `accessToken`).
 - **Ads**: Twitch splices ads into the playlist. `LiveStreamSource` then takes the stream from another player type, as
   [vaft](https://github.com/pixeltris/TwitchAdSolutions) does, and `PlaylistStitcher` joins both by their clock times
   into one playlist, so the player doesn't notice. When every source has an ad, the video waits until it ends.
+- **Logged in, the 360p stream never has ads**, so it's the last resort. Twitch only accepts logins of its own apps for
+  video.
 - **Chat** is read anonymously over IRC and sent through Helix. New messages wait for the video, which runs a few
   seconds behind (Chat layout → In sync).
 - **Low latency** also plays the segments Twitch announces while they are still being recorded

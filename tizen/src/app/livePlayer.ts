@@ -4,11 +4,16 @@ import { LiveStreamSource, WaitingForAd, type PlaybackStatus } from "../core/liv
 import { transport } from "../core/http.ts";
 import { StreamError } from "../core/playbackAccess.ts";
 import { Relay } from "../core/relay.ts";
+import { StreamSessionStore } from "../core/streamSessions.ts";
+import { account } from "./account.ts";
 
 export type PlayerState = { kind: "loading" } | { kind: "playing" } | { kind: "failed"; error: unknown };
 
 /** Kept for all channels, so only the first one has to find out what Twitch refuses this TV. */
 export const relay = new Relay(`${window.ColdTVShell?.updateURL ?? "/"}relay`, transport);
+
+/** Kept for all channels, because a new session often starts with an ad. */
+const sessions = new StreamSessionStore(relay.transport, () => account.api?.token.accessToken ?? null);
 
 /** The metadata track hls.js adds for these crashes the whole app on 2018 TVs, and nothing here reads it. */
 export const withoutMetadata = {
@@ -81,7 +86,7 @@ export class LivePlayer {
 
   private async play(run: number, quality: string | null, isLowLatency: boolean): Promise<void> {
     const source = new LiveStreamSource({
-      login: this.login, quality, isLowLatency, transport: relay.transport,
+      sessions: sessions.sessions(this.login), quality, isLowLatency, transport: relay.transport,
       onStatus: (status) => {
         if (run !== this.run) return;
         this.status = status;
@@ -123,6 +128,14 @@ export class LivePlayer {
     hls.loadSource("https://coldtv.invalid/live.m3u8");
     hls.attachMedia(this.video);
     hls.on(Hls.Events.MANIFEST_PARSED, () => void Promise.resolve(this.video.play()).catch(() => this.onChange()));
+
+    // Tells the store that the channel is still being watched.
+    const keepSessions = () => {
+      if (run !== this.run) return;
+      sessions.sessions(this.login);
+      this.timers.push(window.setTimeout(keepSessions, 60_000));
+    };
+    keepSessions();
 
     let lastTime = -1;
     let lastProgress = Date.now();

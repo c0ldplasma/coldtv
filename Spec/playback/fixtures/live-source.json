@@ -6,11 +6,7 @@
       "input": {
         "lowLatency": false,
         "steps": [
-          {
-            "media": {
-              "popout": {"source": "m", "from": 0, "kinds": "llll"}
-            }
-          },
+          {"media": {"popout": {"source": "m", "from": 0, "kinds": "llll"}}},
           {
             "media": {
               "popout": {"source": "m", "from": 2, "kinds": "llaa"},
@@ -27,18 +23,9 @@
       },
       "expect": {
         "steps": [
-          {
-            "playlist": ["m-l0", "m-l1", "m-l2", "m-l3"],
-            "tokens": 1
-          },
-          {
-            "playlist": ["m-l0", "m-l1", "m-l2", "m-l3", "e-l4", "e-l5"],
-            "tokens": 4
-          },
-          {
-            "playlist": ["m-l0", "m-l1", "m-l2", "m-l3", "e-l4", "e-l5", "m-l7", "m-l8"],
-            "tokens": 4
-          }
+          {"playlist": ["m-l0", "m-l1", "m-l2", "m-l3"], "tokens": 1},
+          {"playlist": ["m-l0", "m-l1", "m-l2", "m-l3", "e-l4", "e-l5"], "tokens": 4},
+          {"playlist": ["m-l0", "m-l1", "m-l2", "m-l3", "e-l4", "e-l5", "m-l7", "m-l8"], "tokens": 4}
         ],
         "statuses": ["live 1080p60", "blockingAd 1080p60", "live 1080p60"]
       }
@@ -57,29 +44,13 @@
           }
         ]
       },
-      "expect": {
-        "steps": [
-          {
-            "playlist": ["p-l0", "p-l1", "p-l2", "p-l3"],
-            "tokens": 5
-          }
-        ],
-        "statuses": ["blockingAd 360p60"]
-      }
+      "expect": {"steps": [{"playlist": ["p-l0", "p-l1", "p-l2", "p-l3"], "tokens": 5}], "statuses": ["blockingAd 360p60"]}
     },
     {
-      "name": "never shows an ad when every source has one",
+      "name": "keeps sessions with an ad, and replaces them after 20 seconds",
       "input": {
         "lowLatency": false,
         "steps": [
-          {
-            "media": {
-              "popout": {"source": "popout", "from": 0, "kinds": "aa"},
-              "embed": {"source": "embed", "from": 0, "kinds": "aa"},
-              "site": {"source": "site", "from": 0, "kinds": "aa"},
-              "autoplay": {"source": "autoplay", "from": 0, "kinds": "aa"}
-            }
-          },
           {
             "media": {
               "popout": {"source": "popout", "from": 0, "kinds": "aa"},
@@ -96,11 +67,30 @@
               "site": {"source": "site", "from": 0, "kinds": "aa"},
               "autoplay": {"source": "autoplay", "from": 0, "kinds": "aa"}
             }
+          },
+          {
+            "after": 10,
+            "media": {
+              "popout": {"source": "popout", "from": 0, "kinds": "aa"},
+              "embed": {"source": "embed", "from": 0, "kinds": "aa"},
+              "site": {"source": "site", "from": 0, "kinds": "aa"},
+              "autoplay": {"source": "autoplay", "from": 0, "kinds": "aa"}
+            }
+          },
+          {
+            "after": 2,
+            "media": {
+              "popout": {"source": "popout", "from": 0, "kinds": "aa"},
+              "embed": {"source": "embed", "from": 0, "kinds": "aa"},
+              "site": {"source": "site", "from": 0, "kinds": "aa"},
+              "autoplay": {"source": "autoplay", "from": 0, "kinds": "aa"}
+            }
           }
         ]
       },
       "expect": {
         "steps": [
+          {"playlist": null, "tokens": 5},
           {"playlist": null, "tokens": 5},
           {"playlist": null, "tokens": 5},
           {"playlist": null, "tokens": 9}
@@ -112,75 +102,25 @@
       "name": "ignores announced segments without low latency",
       "input": {
         "lowLatency": false,
-        "steps": [
-          {
-            "media": {
-              "popout": {
-                "source": "m",
-                "from": 0,
-                "kinds": "ll",
-                "upcoming": ["m-l2", "m-l3"]
-              }
-            }
-          }
-        ]
+        "steps": [{"media": {"popout": {"source": "m", "from": 0, "kinds": "ll", "upcoming": ["m-l2", "m-l3"]}}}]
       },
-      "expect": {
-        "steps": [
-          {
-            "playlist": ["m-l0", "m-l1"],
-            "tokens": 1
-          }
-        ],
-        "statuses": ["live 1080p60"]
-      }
+      "expect": {"steps": [{"playlist": ["m-l0", "m-l1"], "tokens": 1}], "statuses": ["live 1080p60"]}
     },
     {
       "name": "plays announced segments with low latency",
       "input": {
         "lowLatency": true,
         "steps": [
-          {
-            "media": {
-              "popout": {
-                "source": "m",
-                "from": 0,
-                "kinds": "ll",
-                "upcoming": ["m-l2", "m-l3"]
-              }
-            }
-          },
-          {
-            "media": {
-              "popout": {"source": "m", "from": 1, "kinds": "lll"}
-            }
-          },
-          {
-            "media": {
-              "popout": {
-                "source": "m",
-                "from": 3,
-                "kinds": "la",
-                "upcoming": ["m-x2", "m-x3"]
-              }
-            }
-          }
+          {"media": {"popout": {"source": "m", "from": 0, "kinds": "ll", "upcoming": ["m-l2", "m-l3"]}}},
+          {"media": {"popout": {"source": "m", "from": 1, "kinds": "lll"}}},
+          {"media": {"popout": {"source": "m", "from": 3, "kinds": "la", "upcoming": ["m-x2", "m-x3"]}}}
         ]
       },
       "expect": {
         "steps": [
-          {
-            "playlist": ["m-l0", "m-l1", "m-l2", "m-l3"],
-            "tokens": 1
-          },
-          {
-            "playlist": ["m-l0", "m-l1", "m-l2", "m-l3"],
-            "tokens": 1
-          },
-          {
-            "playlist": ["m-l0", "m-l1", "m-l2", "m-l3"],
-            "tokens": 5
-          }
+          {"playlist": ["m-l0", "m-l1", "m-l2", "m-l3"], "tokens": 1},
+          {"playlist": ["m-l0", "m-l1", "m-l2", "m-l3"], "tokens": 1},
+          {"playlist": ["m-l0", "m-l1", "m-l2", "m-l3"], "tokens": 5}
         ],
         "statuses": ["live 1080p60", "waitingForAd"]
       }
@@ -198,46 +138,54 @@
           }
         ]
       },
-      "expect": {
-        "steps": [
-          {
-            "playlist": ["p-l0", "p-l1"],
-            "tokens": 5
-          }
-        ],
-        "statuses": ["blockingAd 360p60"]
-      }
+      "expect": {"steps": [{"playlist": ["p-l0", "p-l1"], "tokens": 5}], "statuses": ["blockingAd 360p60"]}
     },
     {
       "name": "gets a new address when the old one expired",
       "input": {
         "lowLatency": false,
         "steps": [
+          {"media": {"popout": {"source": "m", "from": 0, "kinds": "ll"}}},
+          {"expire": true, "media": {"popout": {"source": "m", "from": 1, "kinds": "ll"}}}
+        ]
+      },
+      "expect": {
+        "steps": [{"playlist": ["m-l0", "m-l1"], "tokens": 1}, {"playlist": ["m-l0", "m-l1", "m-l2"], "tokens": 2}],
+        "statuses": ["live 1080p60"]
+      }
+    },
+    {
+      "name": "a backup gets past its first ad",
+      "input": {
+        "lowLatency": false,
+        "steps": [
           {
-            "media": {
-              "popout": {"source": "m", "from": 0, "kinds": "ll"}
-            }
+            "media": {"popout": {"source": "m", "from": 0, "kinds": "aa"}, "site": {"source": "s", "from": 0, "kinds": "aa"}}
           },
           {
-            "expire": true,
-            "media": {
-              "popout": {"source": "m", "from": 1, "kinds": "ll"}
-            }
+            "after": 15,
+            "media": {"popout": {"source": "m", "from": 1, "kinds": "aa"}, "site": {"source": "s", "from": 1, "kinds": "al"}}
           }
         ]
       },
       "expect": {
+        "steps": [{"playlist": null, "tokens": 5}, {"playlist": ["s-l2"], "tokens": 5}],
+        "statuses": ["waitingForAd", "blockingAd 1080p60"]
+      }
+    },
+    {
+      "name": "a failed backup is left alone for 10 seconds",
+      "input": {
+        "lowLatency": false,
         "steps": [
-          {
-            "playlist": ["m-l0", "m-l1"],
-            "tokens": 1
-          },
-          {
-            "playlist": ["m-l0", "m-l1", "m-l2"],
-            "tokens": 2
-          }
-        ],
-        "statuses": ["live 1080p60"]
+          {"media": {"popout": {"source": "m", "from": 0, "kinds": "aa"}}},
+          {"after": 5, "media": {"popout": {"source": "m", "from": 0, "kinds": "aa"}}},
+          {"after": 6, "media": {"popout": {"source": "m", "from": 0, "kinds": "aa"}}}
+        ]
+      },
+      "expect": {
+        "steps": [{"playlist": null, "tokens": 5}, {"playlist": null, "tokens": 5}, {"playlist": null, "tokens": 8}],
+        "statuses": ["waitingForAd"]
       }
     }
   ]

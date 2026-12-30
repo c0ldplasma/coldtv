@@ -78,6 +78,14 @@ test("reportsADroppedMessage", async () => {
     new Server().api.sendMessage("hi", "1"), (error) => error instanceof HTTPError && error.reason === "Slow down");
 });
 
+test("putsTheCodeIntoTheAddress", async () => {
+  const body = {
+    device_code: "d", user_code: "ABCD", verification_uri: "https://www.twitch.tv/activate", expires_in: 60, interval: 1,
+  };
+  const code = await new TwitchAuth(async () => ({ status: 200, body: JSON.stringify(body) })).requestCode();
+  assert.equal(code.verificationURL, "https://www.twitch.tv/activate?device-code=ABCD");
+});
+
 test("keepsWaitingWhileTheCodeIsUnconfirmed", async () => {
   const code = { deviceCode: "d", userCode: "U", verificationURL: "https://t", expiresIn: 60, interval: 1 };
   assert.equal(await new TwitchAuth(new Server().transport).poll(code), null);

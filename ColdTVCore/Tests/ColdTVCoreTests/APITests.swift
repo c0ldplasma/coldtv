@@ -157,6 +157,12 @@ struct APITests {
         }
     }
 
+    @Test func putsTheCodeIntoTheAddress() async throws {
+        let body = #"{"device_code":"d","user_code":"ABCD","verification_uri":"https://www.twitch.tv/activate","expires_in":60,"interval":1}"#
+        let code = try await TwitchAuth(transport: { _ in (Data(body.utf8), 200) }).requestCode()
+        #expect(code.verificationURL.absoluteString == "https://www.twitch.tv/activate?device-code=ABCD")
+    }
+
     @Test func keepsWaitingWhileTheCodeIsUnconfirmed() async throws {
         let auth = TwitchAuth(transport: { [server] in await server.answer($0) })
         let code = DeviceCode(

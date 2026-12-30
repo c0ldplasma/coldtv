@@ -29,8 +29,8 @@ export class PlaybackAccess {
   }
 
   /** The address of the master playlist. */
-  async masterURL(content: Content, playerType: string): Promise<string> {
-    const { signature, value } = await this.token(content, playerType);
+  async masterURL(content: Content, playerType: string, accessToken: string | null = null): Promise<string> {
+    const { signature, value } = await this.token(content, playerType, accessToken);
     const query: [string, string][] = [
       ["allow_source", "true"], ["playlist_include_framerate", "true"],
       // Only H.264: every source has it, so the player never has to change codecs around an ad.
@@ -66,12 +66,27 @@ export class PlaybackAccess {
     }
   }
 
-  private async token(content: Content, playerType: string): Promise<{ signature: string; value: string }> {
+  private async token(
+    content: Content, playerType: string, accessToken: string | null,
+  ): Promise<{ signature: string; value: string }> {
+    try {
+      return await this.request(content, playerType, accessToken ? { Authorization: `OAuth ${accessToken}` } : {});
+    } catch (error) {
+      // Without the login it still plays, if perhaps with ads.
+      if (!accessToken || !(error instanceof HTTPError) || error.status !== 401) throw error;
+      return this.request(content, playerType, {});
+    }
+  }
+
+  private async request(
+    content: Content, playerType: string, headers: Record<string, string>,
+  ): Promise<{ signature: string; value: string }> {
     const answer = await checked({
       url: "https://gql.twitch.tv/gql",
       method: "POST",
       headers: {
         "Client-ID": PlaybackAccess.clientID, "X-Device-Id": this.deviceID, "Content-Type": "application/json",
+        ...headers,
       },
       body: JSON.stringify({
         operationName: "PlaybackAccessToken",

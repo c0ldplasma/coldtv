@@ -1,7 +1,8 @@
 import { checked, HTTPError, transport, type Transport } from "./http.ts";
 import { parseMedia, type MediaPlaylist, type MediaSegment, type StreamVariant } from "./m3u8.ts";
-import { PlaybackAccess, StreamError } from "./playbackAccess.ts";
+import { StreamError } from "./playbackAccess.ts";
 import { PlaylistStitcher } from "./playlistStitcher.ts";
+import type { StreamSessions } from "./streamSessions.ts";
 
 export type PlaybackStatus =
   | { kind: "live"; quality: string }
@@ -14,7 +15,7 @@ export type PlaybackStatus =
 export class WaitingForAd extends Error {}
 
 export interface LiveStreamOptions {
-  login: string;
+  sessions: StreamSessions;
   /** The name of a variant, or null for the best one. */
   quality: string | null;
   /** Whether to play segments while they are still being recorded. */
@@ -32,17 +33,21 @@ export interface LiveStreamOptions {
  */
 export class LiveStreamSource {
   static readonly mainPlayer = "popout";
-  /** In order of preference: all but the last have every quality, that one goes up to 360p. "embed" often has ads. */
-  static readonly backupPlayers = ["popout-backup", "site", "embed", "autoplay"];
-  /** How long a backup that showed an ad itself is left alone, in milliseconds. */
+  /**
+   * In order of preference: all but the last have every quality. That one goes up to 360p, but never has ads when the
+   * viewer is logged in.
+   */
+  static readonly backupPlayers = ["site", "popout-backup", "embed", "autoplay"];
+  /** How long a backup that failed is left alone, in milliseconds. */
   static readonly backupPause = 10_000;
+  /** How long a backup may show ads before a new session is tried: longer than the ad every session may start with. */
+  static readonly backupPatience = 20_000;
 
   private readonly options: LiveStreamOptions;
   private readonly send: Transport;
   private readonly now: () => number;
-  private readonly access: PlaybackAccess;
-  private readonly masters: Record<string, StreamVariant[] | undefined> = {};
   private readonly pausedUntil: Record<string, number | undefined> = {};
+  private readonly adSince: Record<string, number | undefined> = {};
   private readonly stitcher = new PlaylistStitcher();
   private status = "";
 
@@ -50,12 +55,11 @@ export class LiveStreamSource {
     this.options = options;
     this.send = options.transport ?? transport;
     this.now = options.now ?? Date.now;
-    this.access = new PlaybackAccess(this.send);
   }
 
   /** The names of the qualities, best first. */
   async qualities(): Promise<string[]> {
-    return (await this.variants(LiveStreamSource.mainPlayer)).map((variant) => variant.name);
+    return (await this.options.sessions.variants(LiveStreamSource.mainPlayer)).map((variant) => variant.name);
   }
 
   /** The current playlist for the player, free of ads. */
@@ -74,15 +78,20 @@ export class LiveStreamSource {
         // The end of the playlist is what comes next, so an ad there means this source is in a break as well.
         this.stitcher.append(this.segments(backup.playlist), player);
         if (backup.playlist.segments.length > 0 && !endsInAd(backup.playlist)) {
+          this.adSince[player] = undefined;
           this.report({ kind: "blockingAd", quality: backup.quality });
           return this.stitcher.render();
         }
+        // A new session may start with an ad of its own, so this one gets the time to finish.
+        const since = this.adSince[player] ?? this.now();
+        this.adSince[player] = since;
+        if (this.now() - since < LiveStreamSource.backupPatience) continue;
       } catch {
         // The next source may still work.
+        this.pausedUntil[player] = this.now() + LiveStreamSource.backupPause;
       }
-      // A new session often starts without the ad.
-      this.masters[player] = undefined;
-      this.pausedUntil[player] = this.now() + LiveStreamSource.backupPause;
+      this.adSince[player] = undefined;
+      this.options.sessions.close(player);
     }
     this.report({ kind: "waitingForAd" });
     if (this.stitcher.isEmpty) throw new WaitingForAd();
@@ -106,25 +115,17 @@ export class LiveStreamSource {
     } catch (error) {
       if (!(error instanceof HTTPError) || error.status < 400 || error.status >= 500) throw error;
       // Playlist addresses expire, and change when the streamer reconnects.
-      this.masters[LiveStreamSource.mainPlayer] = undefined;
+      this.options.sessions.close(LiveStreamSource.mainPlayer);
       return this.load(LiveStreamSource.mainPlayer);
     }
   }
 
   private async load(player: string): Promise<{ playlist: MediaPlaylist; quality: string }> {
-    const variants = await this.variants(player);
-    const variant = pickVariant(this.options.quality, variants, this.masters[LiveStreamSource.mainPlayer] ?? []);
+    const { sessions, quality } = this.options;
+    const variants = await sessions.variants(player);
+    const variant = pickVariant(quality, variants, sessions.known(LiveStreamSource.mainPlayer));
     if (!variant) throw new StreamError("offline");
     return { playlist: parseMedia(await checked({ url: variant.url }, this.send)), quality: variant.name };
-  }
-
-  private async variants(player: string): Promise<StreamVariant[]> {
-    const known = this.masters[player];
-    if (known) return known;
-    const type = player.replace("-backup", "");
-    const variants = await this.access.variants(await this.access.masterURL({ login: this.options.login }, type));
-    this.masters[player] = variants;
-    return variants;
   }
 }
 

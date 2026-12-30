@@ -1,8 +1,9 @@
 # Twitch
 
-- **Login**: device code flow; the token renews itself after a 401. A refresh token works only once, so requests that fail
-  at the same time share one renewal, and the new token is stored at once. When it is refused, the app logs out.
-  Settings and positions in videos are kept.
+- **Login**: device code flow, as Twitch's own TV app: for video, Twitch only accepts logins of its own apps. The token
+  doesn't expire, and logging out revokes it. The QR code's address contains the code, so scanning is enough. After a 401 the app tries to renew it, which works only once per token, so
+  requests that fail at the same time share one renewal. When that is refused, as it is for the TV app, the app logs
+  out. Settings and positions in videos are kept.
 - **Lists** refresh every 60 seconds while they are visible. An entry that can't be read is skipped.
 - **Search** (`search`): live channels first, then the offline ones.
 - **Past broadcasts** (`videos`, `watch-progress`) go on where they were left, unless less than 30 seconds in or within

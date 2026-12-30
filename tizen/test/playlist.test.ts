@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import type { Transport } from "../src/core/http.ts";
 import { LiveStreamSource, pickVariant, WaitingForAd, type PlaybackStatus } from "../src/core/liveStreamSource.ts";
 import { parseMedia, parseVariants, type MediaSegment } from "../src/core/m3u8.ts";
 import { PlaylistStitcher } from "../src/core/playlistStitcher.ts";
+import { StreamSessions, StreamSessionStore } from "../src/core/streamSessions.ts";
 import { fixtures } from "./fixtures.ts";
 
 const start = Date.parse("2026-12-29T22:17:20Z");
@@ -70,6 +72,9 @@ interface Step {
 class FakeTwitch {
   tokens = 0;
   now = start;
+  /** The types that were asked for with a login, and the login Twitch accepts. */
+  withLogin: string[] = [];
+  validLogin = "good";
   private media: Record<string, FakePlaylist> = {};
   private sessions = 0;
   private expired = 0;
@@ -84,6 +89,9 @@ class FakeTwitch {
     const url = new URL(request.url);
     if (url.host === "gql.twitch.tv") {
       this.tokens += 1;
+      const authorization = request.headers?.["Authorization"];
+      if (authorization) this.withLogin.push(JSON.parse(request.body!).variables.playerType);
+      if (authorization && authorization !== `OAuth ${this.validLogin}`) return { status: 401, body: "{}" };
       const value = JSON.parse(request.body!).variables.playerType;
       return { status: 200, body: JSON.stringify({ data: { streamPlaybackAccessToken: { signature: "s", value } } }) };
     }
@@ -106,7 +114,7 @@ fixtures<{ lowLatency: boolean; steps: Step[] }, { steps: unknown[]; statuses: s
     const twitch = new FakeTwitch();
     const statuses: PlaybackStatus[] = [];
     const source = new LiveStreamSource({
-      login: "x", quality: null, isLowLatency: input.lowLatency, transport: twitch.transport, now: () => twitch.now,
+      sessions: new StreamSessions("x", twitch.transport), quality: null, isLowLatency: input.lowLatency, transport: twitch.transport, now: () => twitch.now,
       onStatus: (status) => statuses.push(status),
     });
     const steps: unknown[] = [];
@@ -123,3 +131,42 @@ fixtures<{ lowLatency: boolean; steps: Step[] }, { steps: unknown[]; statuses: s
       statuses.map((status) => ("quality" in status ? `${status.kind} ${status.quality}` : status.kind)),
       expect.statuses);
   });
+
+test("keepsSessionsBetweenStreams", async () => {
+  const twitch = new FakeTwitch();
+  const store = new StreamSessionStore(twitch.transport, () => null, () => twitch.now);
+  await store.sessions("x").variants("popout");
+  assert.equal(twitch.tokens, 1);
+  twitch.begin({ media: {}, after: 9 * 60 });
+  await store.sessions("x").variants("popout");
+  assert.equal(twitch.tokens, 1);
+  await store.sessions("y").variants("popout");
+  assert.equal(twitch.tokens, 2);
+  twitch.begin({ media: {}, after: 10 * 60 });
+  await store.sessions("x").variants("popout");
+  assert.equal(twitch.tokens, 3);
+});
+
+test("usesTheLoginOnlyFor360p", async () => {
+  const twitch = new FakeTwitch();
+  const sessions = new StreamSessions("x", twitch.transport, "good");
+  for (const player of [LiveStreamSource.mainPlayer, ...LiveStreamSource.backupPlayers]) await sessions.variants(player);
+  assert.deepEqual(twitch.withLogin, ["autoplay"]);
+});
+
+test("goesOnWithoutARefusedLogin", async () => {
+  const twitch = new FakeTwitch();
+  const sessions = new StreamSessions("x", twitch.transport, "bad");
+  assert.equal((await sessions.variants("autoplay")).length, 1);
+  assert.equal(twitch.tokens, 2);
+});
+
+test("opensNewSessionsAfterALogin", async () => {
+  const twitch = new FakeTwitch();
+  let accessToken: string | null = null;
+  const store = new StreamSessionStore(twitch.transport, () => accessToken, () => twitch.now);
+  const before = store.sessions("x");
+  accessToken = "good";
+  assert.notEqual(store.sessions("x"), before);
+  assert.equal(store.sessions("x"), store.sessions("x"));
+});

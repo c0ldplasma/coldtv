@@ -22,13 +22,22 @@ moment, and all of them carry the same clock times. So during an ad the picture 
 
 ## Choosing the session (`live-source`)
 
+On many channels every new session starts with an ad of about 15 seconds, whatever its type. That time passes from when
+the session is opened, also when nothing is loaded from it. So sessions are kept.
+
 1. Load the main session (`popout`). If it doesn't end in an ad, play it.
-2. Otherwise try `popout-backup`, `site`, `embed`, `autoplay` in this order, and play the first that doesn't end in an ad.
-   `-backup` is a second session of the same type. `autoplay` only goes up to 360p.
-3. One that shows an ad or fails gets a new session, after being left alone for 10 s.
-4. When all have ads, the video waits; what is already in the window stays.
+2. Otherwise try `site`, `popout-backup`, `embed`, `autoplay` in this order, and play the first that doesn't end in an ad.
+   `-backup` is a second session of the same type. `autoplay` only goes up to 360p, but never has ads with the user's login.
+3. A session that shows an ad is kept, because a new one could start with another. Only after 20 s of ads is it replaced.
+4. One that fails is replaced after 10 s.
+5. When all have ads, the video waits; what is already in the window stays.
 
 When a playlist's address answers with 4xx, get a new one and try once more.
+
+- **Login:** only sent when opening `autoplay`, because it changes nothing for the others. When Twitch answers 401, that
+  session is opened without. Sessions opened with another login aren't used again.
+- **Between streams:** a channel's sessions are kept for 10 minutes, also when the quality changes or the stream is left.
+- **Not in advance:** nothing is opened for a channel before the user opens its stream.
 
 ## Fixture notation
 
