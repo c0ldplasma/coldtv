@@ -41,7 +41,7 @@ beginning. Otherwise broadcasts go on where they were left.
   seconds behind (Chat layout → In sync).
 - **Low latency** also plays the segments Twitch announces while they are still being recorded
   (`#EXT-X-TWITCH-PREFETCH`): 3 to 4.5 seconds behind instead of 7.
-- **Past broadcasts** play in the system's player. Positions are kept on this Apple TV only.
+- **Past broadcasts** play in the system's player. "Jump to" in its bar goes to any time in two clicks. Positions are kept on this Apple TV only.
 - **Follow** shows a QR code, because Twitch lets no other app follow channels.
 - **Go-live notices** (`LiveNotices`) check the followed channels every minute while the app is open. Settings has a
   switch for them.

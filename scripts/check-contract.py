@@ -98,8 +98,8 @@ def check_texts() -> int:
     return len(both)
 
 
-# Only for VoiceOver.
-UNUSED_ON_SAMSUNG = {"Show controls", "Play or pause", "Chat layout", "Quality"}
+# Only for VoiceOver, and the menu of the system's player.
+UNUSED_ON_SAMSUNG = {"Show controls", "Play or pause", "Chat layout", "Quality", "Jump to"}
 
 check_generated("--write" in sys.argv[1:])
 cases, strings = check_cases(), check_texts()

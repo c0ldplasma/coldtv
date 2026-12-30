@@ -54,8 +54,9 @@ always comes from Twitch directly; if a TV may not load past broadcasts, its own
 
 ## Differences from the Apple TV app
 
-- Glass instead of the system's look, and own controls for past broadcasts: left and right seek by 10 seconds, further
-  while held.
+- Glass instead of the system's look, and own controls for past broadcasts: left and right go 10 seconds, up and down 5
+  minutes. Holding left or right gets faster with the length of the video. A picture shows where it would go on, and OK
+  or a short wait goes there.
 - The login is in the app's storage; a TV app has no keychain.
 - **Settings → Technical details** shows dropped frames, stalls and what goes through the relay in the player.
 

@@ -4,7 +4,7 @@ import { homeScreen } from "./home.ts";
 import { loginScreen } from "./login.ts";
 import { LiveNotices } from "./notices.ts";
 import { listenToRemote } from "./remote.ts";
-import { sendKey, startWith } from "./screens.ts";
+import { sendKey, sendRelease, startWith } from "./screens.ts";
 import { language } from "./text.ts";
 import "./style.css";
 
@@ -18,7 +18,7 @@ function start(): void {
 
 document.documentElement.lang = language;
 setGlassMode(glassMode);
-listenToRemote(sendKey);
+listenToRemote(sendKey, sendRelease);
 account.onChange = start;
 account.restore();
 start();
